@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>리딩톡톡 카드뉴스 제작 현황</title>
+<style>
+  :root {
+    --mint:#4dc8d0; --yellow:#f5c300;
+    --bg:#f6f7f9; --card-bg:#ffffff;
+    --text:#1a1a2e; --sub:#6b7280; --border:#e5e7eb;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;
+       background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+
+  /* Header */
+  .site-header{background:#1a1a2e;padding:0 40px;display:flex;align-items:center;
+              gap:14px;height:60px;position:sticky;top:0;z-index:100;
+              box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .dot{width:10px;height:10px;border-radius:50%}
+  .site-title{color:#fff;font-size:16px;font-weight:700;letter-spacing:-.3px}
+  .site-sub{color:rgba(255,255,255,.5);font-size:12px;margin-left:auto}
+  .upd-badge{background:rgba(77,200,208,.15);color:var(--mint);
+             border:1px solid rgba(77,200,208,.3);border-radius:20px;
+             padding:3px 10px;font-size:11px;font-weight:600;white-space:nowrap}
+
+  .container{max-width:1100px;margin:0 auto;padding:32px 24px}
+
+  /* Stats */
+  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+             gap:14px;margin-bottom:20px}
+  .stat-card{background:var(--card-bg);border-radius:12px;padding:18px 20px;
+             border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
+  .stat-label{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.5px}
+  .stat-val{font-size:28px;font-weight:800;line-height:1}
+  .stat-sub{font-size:11px;color:var(--sub);margin-top:2px}
+
+  /* Progress bar */
+  .progress-section{background:var(--card-bg);border:1px solid var(--border);
+                    border-radius:12px;padding:18px 22px;margin-bottom:20px}
+  .progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .progress-title{font-size:13px;font-weight:700}
+  .progress-nums{font-size:13px;font-weight:700;color:var(--mint)}
+  .progress-track{background:#f3f4f6;border-radius:20px;height:10px;overflow:hidden}
+  .progress-fill{background:linear-gradient(90deg,var(--mint),#38bdf8);
+                 height:100%;border-radius:20px;transition:width .5s ease}
+  .progress-pct{font-size:11px;color:var(--sub);margin-top:6px;text-align:right}
+
+  /* Next style */
+  .next-notice{background:linear-gradient(135deg,#faf5ff,#f0fdf4);
+               border:1px solid #e9d5ff;border-radius:12px;
+               padding:14px 20px;margin-bottom:24px;
+               display:flex;align-items:center;gap:12px;font-size:13px}
+  .next-title{font-weight:700;color:#7c3aed}
+  .next-desc{color:var(--sub);font-size:12px}
+
+  /* Filters */
+  .section-header{display:flex;align-items:center;justify-content:space-between;
+                  margin-bottom:14px;flex-wrap:wrap;gap:10px}
+  .section-title{font-size:15px;font-weight:700}
+  .filters{display:flex;gap:6px;flex-wrap:wrap}
+  .filter-btn{border:1px solid var(--border);background:#fff;color:var(--sub);
+              border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;
+              cursor:pointer;transition:all .15s}
+  .filter-btn:hover{border-color:var(--mint);color:var(--mint)}
+  .filter-btn.active{background:var(--mint);border-color:var(--mint);color:#fff}
+
+  /* Timeline */
+  .timeline-label{font-size:12px;font-weight:700;color:var(--sub);
+                  letter-spacing:.5px;margin:28px 0 12px;
+                  display:flex;align-items:center;gap:8px}
+  .timeline-label::after{content:'';flex:1;height:1px;background:var(--border)}
+
+  /* Card grid */
+  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+
+  /* News card */
+  .news-card{background:var(--card-bg);border-radius:14px;border:1px solid var(--border);
+             overflow:hidden;transition:box-shadow .2s,transform .2s}
+  .news-card:hover{box-shadow:0 6px 24px rgba(0,0,0,.08);transform:translateY(-2px)}
+  .news-card.hidden{display:none}
+  .news-card.posted{background:#f8fffe;border-color:#a7f3d0}
+
+  .card-bar{height:4px}
+  .card-body{padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px}
+
+  .card-top-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+  .cat-badge{display:inline-block;border-radius:6px;padding:3px 10px;
+             font-size:11px;font-weight:700}
+  .meta-date{font-size:11px;color:var(--sub);white-space:nowrap}
+
+  .card-title{font-size:13px;font-weight:700;line-height:1.5;min-height:38px}
+
+  .card-footer{border-top:1px solid var(--border);padding-top:10px;margin-top:2px}
+  .blog-check-label{display:flex;align-items:center;gap:6px;cursor:pointer;
+                    user-select:none;font-size:12px}
+  .blog-cb{width:15px;height:15px;accent-color:var(--mint);cursor:pointer}
+  .cb-text{color:var(--sub)}
+  .blog-check-label:has(.blog-cb:checked) .cb-text{color:#059669;font-weight:700}
+
+  /* Footer */
+  .footer{text-align:center;padding:36px 0 24px;color:var(--sub);font-size:12px;line-height:2}
+  .footer strong{color:var(--mint)}
+
+  @media(max-width:640px){
+    .container{padding:20px 16px}
+    .stats-row{grid-template-columns:repeat(2,1fr)}
+    .site-header{padding:0 20px}
+    .site-sub{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="dot" style="background:var(--mint)"></div>
+  <div class="dot" style="background:var(--yellow)"></div>
+  <span class="site-title">📚 리딩톡톡 카드뉴스 현황</span>
+  <span class="site-sub">Reading TalkTalk · 크레몽(주)</span>
+  <span class="upd-badge">2026.06.22 기준</span>
+</header>
+
+<div class="container">
+
+  <!-- 통계 -->
+  <div class="stats-row">
+    <div class="stat-card">
+      <span class="stat-label">완성 카드뉴스</span>
+      <span class="stat-val" style="color:var(--mint)">12</span>
+      <span class="stat-sub">세트 · 카드 72장</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">대기 중 기사</span>
+      <span class="stat-val" style="color:#374151">688</span>
+      <span class="stat-sub">01_기사원본 PDF</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">전체 기사 풀</span>
+      <span class="stat-val" style="color:#374151">839</span>
+      <span class="stat-sub">대기 688 + 완료 아카이브 151</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">최근 완성</span>
+      <span class="stat-val" style="font-size:14px;padding-top:6px;color:var(--yellow)">2026년 01월</span>
+      <span class="stat-sub">잠이 성적을 올려준다고? 뇌과학으로 밝힌 꿀잠의 비…</span>
+    </div>
+  </div>
+
+  <!-- 진행률 -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <span class="progress-title">📊 전체 기사 카드뉴스 제작 진행률</span>
+      <span class="progress-nums">12 / 839</span>
+    </div>
+    <div class="progress-track">
+      <div class="progress-fill" style="width:1%"></div>
+    </div>
+    <div class="progress-pct">1% 완성 · 대기 688개</div>
+  </div>
+
+  <!-- 다음 그림체 -->
+  <div class="next-notice">
+    <span style="font-size:22px">🎨</span>
+    <div>
+      <div class="next-title">다음 카드뉴스 그림체</div>
+      <div class="next-desc">6 — 연필 스케치 수채화 혼합 (pencil sketch + light watercolor)</div>
+    </div>
+  </div>
+
+  <!-- 필터 + 목록 -->
+  <div class="section-header">
+    <span class="section-title">완성된 카드뉴스</span>
+    <div class="filters"><button class="filter-btn active" onclick="filter('all',this)">전체 (12)</button>
+      <button class="filter-btn" onclick="filter('과학',this)">🔬 과학 (2)</button>
+      <button class="filter-btn" onclick="filter('국어',this)">📖 국어 (2)</button>
+      <button class="filter-btn" onclick="filter('미술',this)">🎨 미술 (2)</button>
+      <button class="filter-btn" onclick="filter('사회',this)">🌍 사회 (2)</button>
+      <button class="filter-btn" onclick="filter('수학',this)">🔢 수학 (1)</button>
+      <button class="filter-btn" onclick="filter('진로',this)">🧭 진로 (3)</button></div>
+  </div>
+
+  
+  <div class="timeline-label" data-month="미상">미상</div>
+  <div class="card-grid" data-month-grid="미상">
+    <div class="news-card" data-cat="과학" data-uid="과학_001_날씨">
+      <div class="card-bar" style="background:#3b82f6"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#dbeafe;color:#1d4ed8">🔬 과학</span>
+          
+        </div>
+        <div class="card-title">스키장 가짜 눈의 정체, '인공 눈'의 비밀을 아시나요? 자연 눈과 다른 점부터 만드는 원리까지</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="과학_001_날씨"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="news-card" data-cat="사회" data-uid="사회_002_왕의수면">
+      <div class="card-bar" style="background:#10b981"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#d1fae5;color:#065f46">🌍 사회</span>
+          
+        </div>
+        <div class="card-title">옛날 왕은 어떻게 잤을까? 조선·이집트·유럽·중국·인도 왕실 수면 이야기</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="사회_002_왕의수면"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="news-card" data-cat="진로" data-uid="진로_003_여행직업">
+      <div class="card-bar" style="background:#ec4899"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
+          
+        </div>
+        <div class="card-title">여행이 직업이 될 수 있다고요? 세계를 누비며 돈 버는 여행 관련 직업 5가지</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="진로_003_여행직업"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2026.01">2026년 01월</div>
+  <div class="card-grid" data-month-grid="2026.01">
+    <div class="news-card" data-cat="과학" data-uid="과학_2601_성적을 올려주는 비밀과외 선생님, '잠'">
+      <div class="card-bar" style="background:#3b82f6"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#dbeafe;color:#1d4ed8">🔬 과학</span>
+          <span class="meta-date">📅 2026년 01월</span>
+        </div>
+        <div class="card-title">잠이 성적을 올려준다고? 뇌과학으로 밝힌 꿀잠의 비밀</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="과학_2601_성적을 올려주는 비밀과외 선생님, '잠'"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="news-card" data-cat="진로" data-uid="진로_2601_수면관련직업">
+      <div class="card-bar" style="background:#ec4899"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
+          <span class="meta-date">📅 2026년 01월</span>
+        </div>
+        <div class="card-title">수면관련직업</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="진로_2601_수면관련직업"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="news-card" data-cat="진로" data-uid="진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들">
+      <div class="card-bar" style="background:#ec4899"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
+          <span class="meta-date">📅 2026년 01월</span>
+        </div>
+        <div class="card-title">"마음의 비밀을 파헤친다!" 정신분석학·심리학으로 유명한 세계 대학들</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2025.04">2025년 04월</div>
+  <div class="card-grid" data-month-grid="2025.04">
+    <div class="news-card" data-cat="국어" data-uid="국어_2504_코관용표현">
+      <div class="card-bar" style="background:#f97316"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#ffedd5;color:#c2410c">📖 국어</span>
+          <span class="meta-date">📅 2025년 04월</span>
+        </div>
+        <div class="card-title">코관용표현</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="국어_2504_코관용표현"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2025.03">2025년 03월</div>
+  <div class="card-grid" data-month-grid="2025.03">
+    <div class="news-card" data-cat="국어" data-uid="국어_2503_눈관용표현">
+      <div class="card-bar" style="background:#f97316"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#ffedd5;color:#c2410c">📖 국어</span>
+          <span class="meta-date">📅 2025년 03월</span>
+        </div>
+        <div class="card-title">눈관용표현</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="국어_2503_눈관용표현"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2024.12">2024년 12월</div>
+  <div class="card-grid" data-month-grid="2024.12">
+    <div class="news-card" data-cat="사회" data-uid="사회_2412_공정무역">
+      <div class="card-bar" style="background:#10b981"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#d1fae5;color:#065f46">🌍 사회</span>
+          <span class="meta-date">📅 2024년 12월</span>
+        </div>
+        <div class="card-title">공정무역</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="사회_2412_공정무역"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2023.11">2023년 11월</div>
+  <div class="card-grid" data-month-grid="2023.11">
+    <div class="news-card" data-cat="미술" data-uid="미술_2311_민화">
+      <div class="card-bar" style="background:#f59e0b"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#fef3c7;color:#92400e">🎨 미술</span>
+          <span class="meta-date">📅 2023년 11월</span>
+        </div>
+        <div class="card-title">민화</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="미술_2311_민화"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2023.07">2023년 07월</div>
+  <div class="card-grid" data-month-grid="2023.07">
+    <div class="news-card" data-cat="미술" data-uid="미술_2307_여름명화">
+      <div class="card-bar" style="background:#f59e0b"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#fef3c7;color:#92400e">🎨 미술</span>
+          <span class="meta-date">📅 2023년 07월</span>
+        </div>
+        <div class="card-title">여름명화</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="미술_2307_여름명화"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="timeline-label" data-month="2023.02">2023년 02월</div>
+  <div class="card-grid" data-month-grid="2023.02">
+    <div class="news-card" data-cat="수학" data-uid="수학_2302_낙타분수">
+      <div class="card-bar" style="background:#8b5cf6"></div>
+      <div class="card-body">
+        <div class="card-top-row">
+          <span class="cat-badge" style="background:#ede9fe;color:#6d28d9">🔢 수학</span>
+          <span class="meta-date">📅 2023년 02월</span>
+        </div>
+        <div class="card-title">낙타분수</div>
+        <div class="card-footer">
+          <label class="blog-check-label" title="블로그 게시 완료">
+            <input type="checkbox" class="blog-cb" data-uid="수학_2302_낙타분수"
+                   onchange="saveCB(this)">
+            <span class="cb-text">블로그 게시 완료</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    <strong>리딩톡톡</strong> 카드뉴스 제작 현황<br>
+    Reading TalkTalk · 크레몽(주) · 2026.06.22 기준
+  </div>
+
+</div>
+
+<script>
+const ALL_UIDS = ["과학_2601_성적을 올려주는 비밀과외 선생님, "잠"", "진로_2601_수면관련직업", "진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들", "국어_2504_코관용표현", "국어_2503_눈관용표현", "사회_2412_공정무역", "미술_2311_민화", "미술_2307_여름명화", "수학_2302_낙타분수", "과학_001_날씨", "사회_002_왕의수면", "진로_003_여행직업"];
+
+function saveCB(cb) {
+  localStorage.setItem('blog2_' + cb.dataset.uid, cb.checked ? '1' : '0');
+  updateCard(cb);
+  updateBlogCount();
+}
+
+function updateCard(cb) {
+  cb.closest('.news-card').classList.toggle('posted', cb.checked);
+}
+
+function loadAll() {
+  ALL_UIDS.forEach(uid => {
+    const cb = document.querySelector(`.blog-cb[data-uid="${uid}"]`);
+    if (!cb) return;
+    cb.checked = localStorage.getItem('blog2_' + uid) === '1';
+    updateCard(cb);
+  });
+  updateBlogCount();
+}
+
+function updateBlogCount() {
+  const posted = ALL_UIDS.filter(uid => localStorage.getItem('blog2_' + uid) === '1').length;
+  // 미래 확장용 — 현재는 카드 강조만 적용
+}
+
+function filter(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.news-card').forEach(card => {
+    card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+  });
+  document.querySelectorAll('[data-month-grid]').forEach(grid => {
+    const visible = grid.querySelectorAll('.news-card:not(.hidden)').length > 0;
+    grid.style.display = visible ? '' : 'none';
+    const label = grid.previousElementSibling;
+    if (label?.classList.contains('timeline-label'))
+      label.style.display = visible ? '' : 'none';
+  });
+}
+
+loadAll();
+</script>
+</body>
+</html>
