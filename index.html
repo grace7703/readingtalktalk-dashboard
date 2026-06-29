@@ -1,466 +1,707 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>리딩톡톡 카드뉴스 제작 현황</title>
-<style>
-  :root {
-    --mint:#4dc8d0; --yellow:#f5c300;
-    --bg:#f6f7f9; --card-bg:#ffffff;
-    --text:#1a1a2e; --sub:#6b7280; --border:#e5e7eb;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans KR',sans-serif;
-       background:var(--bg);color:var(--text);font-size:14px;line-height:1.6}
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>리딩톡톡 구독자 현황 대시보드</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --mint: #00C9A7;
+      --mint-light: #E6FAF6;
+      --mint-dark: #00A589;
+      --yellow: #FFD02B;
+      --yellow-light: #FFFAEB;
+      --bg: #F4FDFB;
+      --card: #FFFFFF;
+      --text: #1A2B2B;
+      --text-sub: #5A7070;
+      --border: #D4EEE9;
+      --red: #FF6B6B;
+      --orange: #FF9F43;
+      --purple: #A29BFE;
+      --blue: #74B9FF;
+      --gray: #B2BEC3;
+      --shadow: 0 2px 12px rgba(0,201,167,0.10);
+    }
 
-  /* Header */
-  .site-header{background:#1a1a2e;padding:0 40px;display:flex;align-items:center;
-              gap:14px;height:60px;position:sticky;top:0;z-index:100;
-              box-shadow:0 2px 8px rgba(0,0,0,.15)}
-  .dot{width:10px;height:10px;border-radius:50%}
-  .site-title{color:#fff;font-size:16px;font-weight:700;letter-spacing:-.3px}
-  .site-sub{color:rgba(255,255,255,.5);font-size:12px;margin-left:auto}
-  .upd-badge{background:rgba(77,200,208,.15);color:var(--mint);
-             border:1px solid rgba(77,200,208,.3);border-radius:20px;
-             padding:3px 10px;font-size:11px;font-weight:600;white-space:nowrap}
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Apple SD Gothic Neo', 'Pretendard', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
 
-  .container{max-width:1100px;margin:0 auto;padding:32px 24px}
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, var(--mint-dark) 0%, var(--mint) 100%);
+      color: #fff;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header .logo-area { display: flex; align-items: center; gap: 14px; }
+    header .badge {
+      background: var(--yellow);
+      color: #222;
+      font-weight: 700;
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header .subtitle { font-size: 13px; opacity: .75; margin-top: 3px; }
+    header .updated { font-size: 12px; opacity: .7; text-align: right; }
+    .live-dot {
+      display: inline-block;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      margin-right: 5px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: .3; }
+    }
 
-  /* Stats */
-  .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
-             gap:14px;margin-bottom:20px}
-  .stat-card{background:var(--card-bg);border-radius:12px;padding:18px 20px;
-             border:1px solid var(--border);display:flex;flex-direction:column;gap:4px}
-  .stat-label{font-size:11px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.5px}
-  .stat-val{font-size:28px;font-weight:800;line-height:1}
-  .stat-sub{font-size:11px;color:var(--sub);margin-top:2px}
+    /* ── Main Layout ── */
+    main { max-width: 1280px; margin: 0 auto; padding: 28px 24px; }
 
-  /* Progress bar */
-  .progress-section{background:var(--card-bg);border:1px solid var(--border);
-                    border-radius:12px;padding:18px 22px;margin-bottom:20px}
-  .progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-  .progress-title{font-size:13px;font-weight:700}
-  .progress-nums{font-size:13px;font-weight:700;color:var(--mint)}
-  .progress-track{background:#f3f4f6;border-radius:20px;height:10px;overflow:hidden}
-  .progress-fill{background:linear-gradient(90deg,var(--mint),#38bdf8);
-                 height:100%;border-radius:20px;transition:width .5s ease}
-  .progress-pct{font-size:11px;color:var(--sub);margin-top:6px;text-align:right}
+    /* ── Loading / Error ── */
+    #loading {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-sub);
+    }
+    #loading .spinner {
+      width: 40px; height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--mint);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #dashboard { display: none; }
 
-  /* Next style */
-  .next-notice{background:linear-gradient(135deg,#faf5ff,#f0fdf4);
-               border:1px solid #e9d5ff;border-radius:12px;
-               padding:14px 20px;margin-bottom:24px;
-               display:flex;align-items:center;gap:12px;font-size:13px}
-  .next-title{font-weight:700;color:#7c3aed}
-  .next-desc{color:var(--sub);font-size:12px}
+    /* ── Summary Cards ── */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      border-left: 4px solid var(--mint);
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card.yellow { border-left-color: var(--yellow); }
+    .stat-card.red { border-left-color: var(--red); }
+    .stat-card.orange { border-left-color: var(--orange); }
+    .stat-card .label { font-size: 12px; color: var(--text-sub); font-weight: 600; letter-spacing: 0.3px; }
+    .stat-card .value { font-size: 36px; font-weight: 800; margin: 4px 0; line-height: 1; }
+    .stat-card .unit { font-size: 14px; font-weight: 400; color: var(--text-sub); }
+    .stat-card .icon {
+      position: absolute; right: 20px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 36px; opacity: .12;
+    }
 
-  /* Filters */
-  .section-header{display:flex;align-items:center;justify-content:space-between;
-                  margin-bottom:14px;flex-wrap:wrap;gap:10px}
-  .section-title{font-size:15px;font-weight:700}
-  .filters{display:flex;gap:6px;flex-wrap:wrap}
-  .filter-btn{border:1px solid var(--border);background:#fff;color:var(--sub);
-              border-radius:20px;padding:5px 14px;font-size:12px;font-weight:600;
-              cursor:pointer;transition:all .15s}
-  .filter-btn:hover{border-color:var(--mint);color:var(--mint)}
-  .filter-btn.active{background:var(--mint);border-color:var(--mint);color:#fff}
+    /* ── Section Cards ── */
+    .section-card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px; height: 16px;
+      background: var(--mint);
+      border-radius: 2px;
+    }
 
-  /* Timeline */
-  .timeline-label{font-size:12px;font-weight:700;color:var(--sub);
-                  letter-spacing:.5px;margin:28px 0 12px;
-                  display:flex;align-items:center;gap:8px}
-  .timeline-label::after{content:'';flex:1;height:1px;background:var(--border)}
+    /* ── Charts Grid ── */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .chart-wrap { position: relative; height: 280px; }
 
-  /* Card grid */
-  .card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+    /* ── Table ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: var(--mint-light); }
+    th {
+      padding: 10px 14px;
+      text-align: left;
+      font-weight: 700;
+      color: var(--mint-dark);
+      white-space: nowrap;
+      border-bottom: 2px solid var(--border);
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:hover td { background: var(--mint-light); }
+    .badge-d {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-d.urgent { background: #FFE0E0; color: var(--red); }
+    .badge-d.warn { background: #FFF3E0; color: var(--orange); }
+    .badge-d.ok { background: var(--mint-light); color: var(--mint-dark); }
+    .cat-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+    }
 
-  /* News card */
-  .news-card{background:var(--card-bg);border-radius:14px;border:1px solid var(--border);
-             overflow:hidden;transition:box-shadow .2s,transform .2s}
-  .news-card:hover{box-shadow:0 6px 24px rgba(0,0,0,.08);transform:translateY(-2px)}
-  .news-card.hidden{display:none}
-  .news-card.posted{background:#f8fffe;border-color:#a7f3d0}
+    /* ── Calendar ── */
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 24px;
+    }
+    .cal-month { }
+    .cal-month-title {
+      font-size: 14px; font-weight: 700;
+      color: var(--mint-dark); margin-bottom: 10px;
+      text-align: center;
+    }
+    .cal-days-header {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      text-align: center; font-size: 11px; font-weight: 700;
+      color: var(--text-sub); margin-bottom: 4px;
+    }
+    .cal-days {
+      display: grid; grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+    }
+    .cal-day {
+      aspect-ratio: 1;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      border-radius: 8px;
+      font-size: 12px;
+      position: relative;
+    }
+    .cal-day.empty { }
+    .cal-day.today {
+      background: var(--yellow-light);
+      border: 2px solid var(--yellow);
+      font-weight: 700;
+    }
+    .cal-day.has-expiry {
+      background: linear-gradient(135deg, var(--mint-light), #fff);
+      border: 1.5px solid var(--mint);
+      font-weight: 700;
+      cursor: default;
+    }
+    .cal-day.has-expiry.many {
+      background: linear-gradient(135deg, #FFE8E8, #fff);
+      border-color: var(--red);
+    }
+    .cal-count {
+      position: absolute; top: 1px; right: 3px;
+      font-size: 9px; font-weight: 800;
+      color: var(--red);
+    }
+    .cal-day.sun { color: var(--red); }
+    .cal-day.sat { color: #4A90D9; }
 
-  .card-bar{height:4px}
-  .card-body{padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px}
+    /* ── Pagination for table ── */
+    .table-footer {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 0 0;
+      font-size: 12px; color: var(--text-sub);
+    }
+    .page-btns { display: flex; gap: 4px; }
+    .page-btn {
+      padding: 4px 10px; border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff; cursor: pointer;
+      font-size: 12px;
+    }
+    .page-btn:hover, .page-btn.active { background: var(--mint); color: #fff; border-color: var(--mint); }
 
-  .card-top-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
-  .cat-badge{display:inline-block;border-radius:6px;padding:3px 10px;
-             font-size:11px;font-weight:700}
-  .meta-date{font-size:11px;color:var(--sub);white-space:nowrap}
+    /* ── Filter bar ── */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 5px 14px; border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #fff; cursor: pointer;
+      font-size: 12px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .filter-btn:hover, .filter-btn.active {
+      background: var(--mint); color: #fff; border-color: var(--mint);
+    }
 
-  .card-title{font-size:13px;font-weight:700;line-height:1.5;min-height:38px}
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-sub);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      margin-top: 16px;
+    }
 
-  .card-footer{border-top:1px solid var(--border);padding-top:10px;margin-top:2px}
-  .blog-check-label{display:flex;align-items:center;gap:6px;cursor:pointer;
-                    user-select:none;font-size:12px}
-  .blog-cb{width:15px;height:15px;accent-color:var(--mint);cursor:pointer}
-  .cb-text{color:var(--sub)}
-  .blog-check-label:has(.blog-cb:checked) .cb-text{color:#059669;font-weight:700}
-
-  /* Footer */
-  .footer{text-align:center;padding:36px 0 24px;color:var(--sub);font-size:12px;line-height:2}
-  .footer strong{color:var(--mint)}
-
-  @media(max-width:640px){
-    .container{padding:20px 16px}
-    .stats-row{grid-template-columns:repeat(2,1fr)}
-    .site-header{padding:0 20px}
-    .site-sub{display:none}
-  }
-</style>
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+      .cal-grid { grid-template-columns: 1fr; }
+      header { padding: 18px 20px; }
+      main { padding: 20px 16px; }
+      header h1 { font-size: 18px; }
+    }
+  </style>
 </head>
 <body>
 
-<header class="site-header">
-  <div class="dot" style="background:var(--mint)"></div>
-  <div class="dot" style="background:var(--yellow)"></div>
-  <span class="site-title">📚 리딩톡톡 카드뉴스 현황</span>
-  <span class="site-sub">Reading TalkTalk · 크레몽(주)</span>
-  <span class="upd-badge">2026.06.22 기준</span>
+<header>
+  <div class="logo-area">
+    <div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="badge">LIVE</span>
+      </div>
+      <h1>📚 리딩톡톡 구독자 현황</h1>
+      <div class="subtitle">구독 만료 임박 · 기관 분류 · 월별 현황 통합 대시보드</div>
+    </div>
+  </div>
+  <div class="updated">
+    <span class="live-dot"></span>실시간 연동<br>
+    <span id="lastUpdated">데이터 로딩 중…</span>
+  </div>
 </header>
 
-<div class="container">
-
-  <!-- 통계 -->
-  <div class="stats-row">
-    <div class="stat-card">
-      <span class="stat-label">완성 카드뉴스</span>
-      <span class="stat-val" style="color:var(--mint)">12</span>
-      <span class="stat-sub">세트 · 카드 72장</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">대기 중 기사</span>
-      <span class="stat-val" style="color:#374151">688</span>
-      <span class="stat-sub">01_기사원본 PDF</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">전체 기사 풀</span>
-      <span class="stat-val" style="color:#374151">839</span>
-      <span class="stat-sub">대기 688 + 완료 아카이브 151</span>
-    </div>
-    <div class="stat-card">
-      <span class="stat-label">최근 완성</span>
-      <span class="stat-val" style="font-size:14px;padding-top:6px;color:var(--yellow)">2026년 01월</span>
-      <span class="stat-sub">잠이 성적을 올려준다고? 뇌과학으로 밝힌 꿀잠의 비…</span>
-    </div>
+<main>
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>Google Sheets에서 데이터를 불러오는 중…</p>
+    <p style="font-size:12px;margin-top:8px;color:#aaa">※ 시트가 공개 설정되어 있어야 합니다</p>
   </div>
 
-  <!-- 진행률 -->
-  <div class="progress-section">
-    <div class="progress-header">
-      <span class="progress-title">📊 전체 기사 카드뉴스 제작 진행률</span>
-      <span class="progress-nums">12 / 839</span>
+  <div id="dashboard">
+    <!-- Summary Cards -->
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="label">활성 구독자 총계</div>
+        <div class="value" id="totalActive">-</div>
+        <div class="unit">명 / 기관</div>
+        <div class="icon">👥</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="label">이번 달 만료</div>
+        <div class="value" id="thisMonth">-</div>
+        <div class="unit">건</div>
+        <div class="icon">📅</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="label">다음 달 만료</div>
+        <div class="value" id="nextMonth">-</div>
+        <div class="unit">건</div>
+        <div class="icon">🔔</div>
+      </div>
+      <div class="stat-card red">
+        <div class="label">D-30 이내 만료 임박</div>
+        <div class="value" id="d30Count">-</div>
+        <div class="unit">건</div>
+        <div class="icon">⚠️</div>
+      </div>
     </div>
-    <div class="progress-track">
-      <div class="progress-fill" style="width:1%"></div>
-    </div>
-    <div class="progress-pct">1% 완성 · 대기 688개</div>
-  </div>
 
-  <!-- 다음 그림체 -->
-  <div class="next-notice">
-    <span style="font-size:22px">🎨</span>
-    <div>
-      <div class="next-title">다음 카드뉴스 그림체</div>
-      <div class="next-desc">6 — 연필 스케치 수채화 혼합 (pencil sketch + light watercolor)</div>
+    <!-- Charts Row -->
+    <div class="charts-grid">
+      <div class="section-card" style="margin-bottom:0">
+        <div class="section-title">기관 분류별 현황</div>
+        <div class="chart-wrap">
+          <canvas id="categoryChart"></canvas>
+        </div>
+      </div>
+      <div class="section-card" style="margin-bottom:0">
+        <div class="section-title">월별 만료 건수 (6개월)</div>
+        <div class="chart-wrap">
+          <canvas id="monthlyChart"></canvas>
+        </div>
+      </div>
     </div>
-  </div>
 
-  <!-- 필터 + 목록 -->
-  <div class="section-header">
-    <span class="section-title">완성된 카드뉴스</span>
-    <div class="filters"><button class="filter-btn active" onclick="filter('all',this)">전체 (12)</button>
-      <button class="filter-btn" onclick="filter('과학',this)">🔬 과학 (2)</button>
-      <button class="filter-btn" onclick="filter('국어',this)">📖 국어 (2)</button>
-      <button class="filter-btn" onclick="filter('미술',this)">🎨 미술 (2)</button>
-      <button class="filter-btn" onclick="filter('사회',this)">🌍 사회 (2)</button>
-      <button class="filter-btn" onclick="filter('수학',this)">🔢 수학 (1)</button>
-      <button class="filter-btn" onclick="filter('진로',this)">🧭 진로 (3)</button></div>
-  </div>
+    <!-- Calendar -->
+    <div class="section-card" style="margin-top:24px">
+      <div class="section-title">월별 만료 달력</div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
 
-  
-  <div class="timeline-label" data-month="미상">미상</div>
-  <div class="card-grid" data-month-grid="미상">
-    <div class="news-card" data-cat="과학" data-uid="과학_001_날씨">
-      <div class="card-bar" style="background:#3b82f6"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#dbeafe;color:#1d4ed8">🔬 과학</span>
-          
-        </div>
-        <div class="card-title">스키장 가짜 눈의 정체, '인공 눈'의 비밀을 아시나요? 자연 눈과 다른 점부터 만드는 원리까지</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="과학_001_날씨"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
+    <!-- Expiry Table -->
+    <div class="section-card">
+      <div class="section-title">구독 만료 임박 목록 (D-30 이내)</div>
+      <div class="filter-bar" id="filterBar">
+        <button class="filter-btn active" data-filter="all">전체</button>
+        <button class="filter-btn" data-filter="초등">초등</button>
+        <button class="filter-btn" data-filter="중등">중등</button>
+        <button class="filter-btn" data-filter="고등">고등</button>
+        <button class="filter-btn" data-filter="개인">개인</button>
+        <button class="filter-btn" data-filter="기타 기관">기타</button>
       </div>
-    </div>
-    <div class="news-card" data-cat="사회" data-uid="사회_002_왕의수면">
-      <div class="card-bar" style="background:#10b981"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#d1fae5;color:#065f46">🌍 사회</span>
-          
-        </div>
-        <div class="card-title">옛날 왕은 어떻게 잤을까? 조선·이집트·유럽·중국·인도 왕실 수면 이야기</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="사회_002_왕의수면"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>만료일</th>
+              <th>D-Day</th>
+              <th>기관분류</th>
+              <th>구독자명</th>
+              <th>대표연락처</th>
+              <th>발송판정</th>
+            </tr>
+          </thead>
+          <tbody id="expiryTableBody"></tbody>
+        </table>
       </div>
-    </div>
-    <div class="news-card" data-cat="진로" data-uid="진로_003_여행직업">
-      <div class="card-bar" style="background:#ec4899"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
-          
-        </div>
-        <div class="card-title">여행이 직업이 될 수 있다고요? 세계를 누비며 돈 버는 여행 관련 직업 5가지</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="진로_003_여행직업"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
+      <div class="table-footer">
+        <span id="tableInfo"></span>
+        <div class="page-btns" id="pageBtns"></div>
       </div>
     </div>
   </div>
-  <div class="timeline-label" data-month="2026.01">2026년 01월</div>
-  <div class="card-grid" data-month-grid="2026.01">
-    <div class="news-card" data-cat="과학" data-uid="과학_2601_성적을 올려주는 비밀과외 선생님, '잠'">
-      <div class="card-bar" style="background:#3b82f6"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#dbeafe;color:#1d4ed8">🔬 과학</span>
-          <span class="meta-date">📅 2026년 01월</span>
-        </div>
-        <div class="card-title">잠이 성적을 올려준다고? 뇌과학으로 밝힌 꿀잠의 비밀</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="과학_2601_성적을 올려주는 비밀과외 선생님, '잠'"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-    <div class="news-card" data-cat="진로" data-uid="진로_2601_수면관련직업">
-      <div class="card-bar" style="background:#ec4899"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
-          <span class="meta-date">📅 2026년 01월</span>
-        </div>
-        <div class="card-title">수면관련직업</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="진로_2601_수면관련직업"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-    <div class="news-card" data-cat="진로" data-uid="진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들">
-      <div class="card-bar" style="background:#ec4899"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#fce7f3;color:#9d174d">🧭 진로</span>
-          <span class="meta-date">📅 2026년 01월</span>
-        </div>
-        <div class="card-title">"마음의 비밀을 파헤친다!" 정신분석학·심리학으로 유명한 세계 대학들</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2025.04">2025년 04월</div>
-  <div class="card-grid" data-month-grid="2025.04">
-    <div class="news-card" data-cat="국어" data-uid="국어_2504_코관용표현">
-      <div class="card-bar" style="background:#f97316"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#ffedd5;color:#c2410c">📖 국어</span>
-          <span class="meta-date">📅 2025년 04월</span>
-        </div>
-        <div class="card-title">코관용표현</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="국어_2504_코관용표현"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2025.03">2025년 03월</div>
-  <div class="card-grid" data-month-grid="2025.03">
-    <div class="news-card" data-cat="국어" data-uid="국어_2503_눈관용표현">
-      <div class="card-bar" style="background:#f97316"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#ffedd5;color:#c2410c">📖 국어</span>
-          <span class="meta-date">📅 2025년 03월</span>
-        </div>
-        <div class="card-title">눈관용표현</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="국어_2503_눈관용표현"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2024.12">2024년 12월</div>
-  <div class="card-grid" data-month-grid="2024.12">
-    <div class="news-card" data-cat="사회" data-uid="사회_2412_공정무역">
-      <div class="card-bar" style="background:#10b981"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#d1fae5;color:#065f46">🌍 사회</span>
-          <span class="meta-date">📅 2024년 12월</span>
-        </div>
-        <div class="card-title">공정무역</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="사회_2412_공정무역"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2023.11">2023년 11월</div>
-  <div class="card-grid" data-month-grid="2023.11">
-    <div class="news-card" data-cat="미술" data-uid="미술_2311_민화">
-      <div class="card-bar" style="background:#f59e0b"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#fef3c7;color:#92400e">🎨 미술</span>
-          <span class="meta-date">📅 2023년 11월</span>
-        </div>
-        <div class="card-title">민화</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="미술_2311_민화"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2023.07">2023년 07월</div>
-  <div class="card-grid" data-month-grid="2023.07">
-    <div class="news-card" data-cat="미술" data-uid="미술_2307_여름명화">
-      <div class="card-bar" style="background:#f59e0b"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#fef3c7;color:#92400e">🎨 미술</span>
-          <span class="meta-date">📅 2023년 07월</span>
-        </div>
-        <div class="card-title">여름명화</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="미술_2307_여름명화"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
-  <div class="timeline-label" data-month="2023.02">2023년 02월</div>
-  <div class="card-grid" data-month-grid="2023.02">
-    <div class="news-card" data-cat="수학" data-uid="수학_2302_낙타분수">
-      <div class="card-bar" style="background:#8b5cf6"></div>
-      <div class="card-body">
-        <div class="card-top-row">
-          <span class="cat-badge" style="background:#ede9fe;color:#6d28d9">🔢 수학</span>
-          <span class="meta-date">📅 2023년 02월</span>
-        </div>
-        <div class="card-title">낙타분수</div>
-        <div class="card-footer">
-          <label class="blog-check-label" title="블로그 게시 완료">
-            <input type="checkbox" class="blog-cb" data-uid="수학_2302_낙타분수"
-                   onchange="saveCB(this)">
-            <span class="cb-text">블로그 게시 완료</span>
-          </label>
-        </div>
-      </div>
-    </div>
-  </div>
+</main>
 
-  <div class="footer">
-    <strong>리딩톡톡</strong> 카드뉴스 제작 현황<br>
-    Reading TalkTalk · 크레몽(주) · 2026.06.22 기준
-  </div>
-
-</div>
+<footer>
+  데이터 출처: 리딩톡톡 구독자 리스트 &gt; 구독자_자동정리 시트 &nbsp;|&nbsp; 크레몽(주) &copy; 2026
+</footer>
 
 <script>
-const ALL_UIDS = ["과학_2601_성적을 올려주는 비밀과외 선생님, "잠"", "진로_2601_수면관련직업", "진로_2601_인간의 심리와 정신 세계 - 심리학으로 유명한 대학들", "국어_2504_코관용표현", "국어_2503_눈관용표현", "사회_2412_공정무역", "미술_2311_민화", "미술_2307_여름명화", "수학_2302_낙타분수", "과학_001_날씨", "사회_002_왕의수면", "진로_003_여행직업"];
+const SHEET_ID = '1xlq9rHRyJGK08tdbFbIPFkCmJqmzRtRz90uE-IgoHY0';
+const SHEET_NAME = encodeURIComponent('구독자_자동정리');
+const CSV_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${SHEET_NAME}`;
 
-function saveCB(cb) {
-  localStorage.setItem('blog2_' + cb.dataset.uid, cb.checked ? '1' : '0');
-  updateCard(cb);
-  updateBlogCount();
+const CAT_COLORS = {
+  '초등': '#74B9FF', '중등': '#00C9A7', '고등': '#A29BFE',
+  '개인': '#FFD02B', '기타 기관': '#B2BEC3', '기타': '#B2BEC3'
+};
+
+// ── CSV Parser ──
+function parseCSV(text) {
+  const rows = [];
+  const lines = text.split('\n').filter(l => l.trim());
+  for (const line of lines) {
+    const cols = [];
+    let inQ = false, cur = '';
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (c === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else inQ = !inQ; }
+      else if (c === ',' && !inQ) { cols.push(cur); cur = ''; }
+      else cur += c;
+    }
+    cols.push(cur);
+    rows.push(cols);
+  }
+  return rows;
 }
 
-function updateCard(cb) {
-  cb.closest('.news-card').classList.toggle('posted', cb.checked);
+// ── Date helpers ──
+function today() { return new Date(new Date().toLocaleDateString('en-CA')); }
+function ymd(d) { return d.toISOString().split('T')[0]; }
+function kor(d) { return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`; }
+function dDiff(endDateStr) {
+  const end = new Date(endDateStr);
+  const now = today();
+  return Math.round((end - now) / 86400000);
 }
 
-function loadAll() {
-  ALL_UIDS.forEach(uid => {
-    const cb = document.querySelector(`.blog-cb[data-uid="${uid}"]`);
-    if (!cb) return;
-    cb.checked = localStorage.getItem('blog2_' + uid) === '1';
-    updateCard(cb);
+// ── Main ──
+async function loadData() {
+  try {
+    const resp = await fetch(CSV_URL);
+    if (!resp.ok) throw new Error('시트 접근 실패 (공개 설정 확인 필요)');
+    const text = await resp.text();
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error('데이터 없음');
+
+    // col indices
+    const C = { 최신여부:1, 구독종료일:8, 발송판정:10, 기관분류:14, 구독자명:17, 연락처:18 };
+    const now = today();
+    const d30 = new Date(now); d30.setDate(now.getDate() + 30);
+
+    const active = [];    // 발송판정 != 구독종료 && 최신여부 == 최신
+    const expiring = [];  // active + 구독종료일 <= d30
+
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      if (r[C.최신여부] !== '최신') continue;
+      if (!r[C.구독종료일]) continue;
+      const endDate = new Date(r[C.구독종료일]);
+      if (isNaN(endDate)) continue;
+      const 발송판정 = r[C.발송판정];
+      if (발송판정 === '구독종료') continue;
+      active.push(r);
+      const diff = Math.round((endDate - now) / 86400000);
+      if (diff >= 0 && endDate <= d30) {
+        expiring.push({ row: r, endDate, diff });
+      }
+    }
+
+    expiring.sort((a,b) => a.endDate - b.endDate);
+    renderDashboard(active, expiring, now, d30);
+  } catch(e) {
+    document.getElementById('loading').innerHTML =
+      `<div style="color:#FF6B6B;padding:40px"><p style="font-size:18px">⚠️ 데이터 로딩 실패</p><p style="margin-top:8px;font-size:13px">${e.message}</p><p style="margin-top:16px;font-size:12px;color:#888">Google 시트 공유 설정 → '링크가 있는 모든 사용자' + '뷰어' 로 변경해 주세요.</p></div>`;
+  }
+}
+
+function renderDashboard(active, expiring, now, d30) {
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('dashboard').style.display = 'block';
+
+  // Timestamp
+  const ts = new Date();
+  document.getElementById('lastUpdated').textContent =
+    `최종 갱신: ${ts.getFullYear()}.${String(ts.getMonth()+1).padStart(2,'0')}.${String(ts.getDate()).padStart(2,'0')} ${String(ts.getHours()).padStart(2,'0')}:${String(ts.getMinutes()).padStart(2,'0')}`;
+
+  // Summary cards
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const thisMonthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const nextMonthEnd = new Date(now.getFullYear(), now.getMonth() + 2, 0);
+
+  const thisMonthCount = active.filter(r => {
+    const d = new Date(r[8]);
+    return d >= thisMonthStart && d <= thisMonthEnd;
+  }).length;
+  const nextMonthCount = active.filter(r => {
+    const d = new Date(r[8]);
+    return d >= nextMonthStart && d <= nextMonthEnd;
+  }).length;
+
+  document.getElementById('totalActive').textContent = active.length;
+  document.getElementById('thisMonth').textContent = thisMonthCount;
+  document.getElementById('nextMonth').textContent = nextMonthCount;
+  document.getElementById('d30Count').textContent = expiring.length;
+
+  // Category chart (donut)
+  const catCounts = {};
+  active.forEach(r => {
+    const cat = r[14] || '기타';
+    catCounts[cat] = (catCounts[cat] || 0) + 1;
   });
-  updateBlogCount();
-}
+  const catLabels = Object.keys(catCounts);
+  const catValues = catLabels.map(k => catCounts[k]);
+  const catColors = catLabels.map(k => CAT_COLORS[k] || '#ccc');
 
-function updateBlogCount() {
-  const posted = ALL_UIDS.filter(uid => localStorage.getItem('blog2_' + uid) === '1').length;
-  // 미래 확장용 — 현재는 카드 강조만 적용
-}
-
-function filter(cat, btn) {
-  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
-  document.querySelectorAll('.news-card').forEach(card => {
-    card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+  new Chart(document.getElementById('categoryChart'), {
+    type: 'doughnut',
+    data: {
+      labels: catLabels.map(k => `${k} (${catCounts[k]})`),
+      datasets: [{ data: catValues, backgroundColor: catColors, borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'right', labels: { font: { size: 12 }, padding: 12 } },
+        tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}건` } }
+      },
+      cutout: '60%'
+    }
   });
-  document.querySelectorAll('[data-month-grid]').forEach(grid => {
-    const visible = grid.querySelectorAll('.news-card:not(.hidden)').length > 0;
-    grid.style.display = visible ? '' : 'none';
-    const label = grid.previousElementSibling;
-    if (label?.classList.contains('timeline-label'))
-      label.style.display = visible ? '' : 'none';
+
+  // Monthly chart (bar)
+  const months = [];
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    months.push({ label: `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}`, year: d.getFullYear(), month: d.getMonth() });
+  }
+  const monthCounts = months.map(m =>
+    active.filter(r => {
+      const d = new Date(r[8]);
+      return d.getFullYear() === m.year && d.getMonth() === m.month;
+    }).length
+  );
+
+  new Chart(document.getElementById('monthlyChart'), {
+    type: 'bar',
+    data: {
+      labels: months.map(m => m.label),
+      datasets: [{
+        label: '만료 건수',
+        data: monthCounts,
+        backgroundColor: months.map((_, i) => i === 0 ? '#FF9F43' : '#00C9A7'),
+        borderRadius: 8, borderSkipped: false
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y}건` } } },
+      scales: {
+        y: { beginAtZero: true, grid: { color: '#F0F0F0' }, ticks: { stepSize: 5 } },
+        x: { grid: { display: false } }
+      }
+    }
+  });
+
+  // Calendar
+  renderCalendar(active, now);
+
+  // Expiry table
+  renderTable(expiring, 'all', 1);
+  setupFilters(expiring);
+}
+
+// ── Calendar ──
+function renderCalendar(active, now) {
+  const grid = document.getElementById('calGrid');
+  grid.innerHTML = '';
+
+  // Build expiry map
+  const expiryMap = {};
+  active.forEach(r => {
+    const d = r[8];
+    if (d) expiryMap[d] = (expiryMap[d] || 0) + 1;
+  });
+
+  for (let mo = 0; mo < 2; mo++) {
+    const year = now.getFullYear();
+    const month = now.getMonth() + mo;
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDow = firstDay.getDay(); // 0=Sun
+
+    const todayStr = ymd(now);
+    const monthDiv = document.createElement('div');
+    monthDiv.className = 'cal-month';
+    monthDiv.innerHTML = `<div class="cal-month-title">${year}년 ${month+1}월</div>
+      <div class="cal-days-header">
+        <span style="color:#FF6B6B">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span style="color:#4A90D9">토</span>
+      </div>
+      <div class="cal-days" id="calDays_${mo}"></div>`;
+    grid.appendChild(monthDiv);
+
+    const daysEl = monthDiv.querySelector(`#calDays_${mo}`);
+
+    // Empty cells before month start
+    for (let d = 0; d < startDow; d++) {
+      const el = document.createElement('div');
+      el.className = 'cal-day empty';
+      daysEl.appendChild(el);
+    }
+
+    for (let d = 1; d <= lastDay.getDate(); d++) {
+      const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+      const dow = new Date(year, month, d).getDay();
+      const count = expiryMap[dateStr] || 0;
+      const isToday = dateStr === todayStr;
+      const el = document.createElement('div');
+      let cls = 'cal-day';
+      if (dow === 0) cls += ' sun';
+      if (dow === 6) cls += ' sat';
+      if (isToday) cls += ' today';
+      if (count > 0) cls += ' has-expiry' + (count >= 10 ? ' many' : '');
+      el.className = cls;
+      el.innerHTML = `${d}${count > 0 ? `<span class="cal-count">${count}</span>` : ''}`;
+      if (count > 0) el.title = `${dateStr}: 만료 ${count}건`;
+      daysEl.appendChild(el);
+    }
+  }
+}
+
+// ── Expiry Table ──
+let currentFilter = 'all';
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+function renderTable(expiring, filter, page) {
+  currentFilter = filter;
+  currentPage = page;
+  const filtered = filter === 'all' ? expiring : expiring.filter(e => e.row[14] === filter);
+
+  const start = (page - 1) * PAGE_SIZE;
+  const pageData = filtered.slice(start, start + PAGE_SIZE);
+
+  const tbody = document.getElementById('expiryTableBody');
+  tbody.innerHTML = '';
+
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#aaa">해당 데이터 없음</td></tr>';
+  } else {
+    pageData.forEach((e, idx) => {
+      const diff = e.diff;
+      let dClass = diff <= 7 ? 'urgent' : diff <= 14 ? 'warn' : 'ok';
+      let dLabel = diff === 0 ? 'D-Day' : `D-${diff}`;
+      const cat = e.row[14] || '-';
+      const catColor = CAT_COLORS[cat] || '#ccc';
+      const 발송 = e.row[10] || '-';
+      const 발송Color = 발송 === '발송필요' ? '#FF9F43' : 발송 === '발송완료' ? '#00C9A7' : '#aaa';
+      tbody.innerHTML += `
+        <tr>
+          <td style="color:#aaa;font-size:11px">${start+idx+1}</td>
+          <td style="font-weight:700">${e.row[8]}</td>
+          <td><span class="badge-d ${dClass}">${dLabel}</span></td>
+          <td><span class="cat-badge" style="background:${catColor}22;color:${catColor}">${cat}</span></td>
+          <td>${e.row[17] || '-'}</td>
+          <td style="font-size:12px;color:#666">${e.row[18] || '-'}</td>
+          <td><span style="font-size:12px;font-weight:600;color:${발송Color}">${발송}</span></td>
+        </tr>`;
+    });
+  }
+
+  // Pagination
+  const totalPages = Math.ceil(filtered.length / PAGE_SIZE);
+  document.getElementById('tableInfo').textContent = `총 ${filtered.length}건`;
+  const pageBtns = document.getElementById('pageBtns');
+  pageBtns.innerHTML = '';
+  for (let p = 1; p <= totalPages; p++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (p === page ? ' active' : '');
+    btn.textContent = p;
+    btn.onclick = () => renderTable(expiring, currentFilter, p);
+    pageBtns.appendChild(btn);
+  }
+}
+
+function setupFilters(expiring) {
+  document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderTable(expiring, btn.dataset.filter, 1);
+    });
   });
 }
 
-loadAll();
+// ── Init ──
+loadData();
 </script>
 </body>
 </html>
